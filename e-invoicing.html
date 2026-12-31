@@ -12,8 +12,8 @@
 <h2>Tax &amp; E-Invoicing Details</h2><div class="grid">
 <div><label>VAT Registered? <span class="req">*</span></label><select name="vat_registered" id="vatreg" required><option value="">Select</option><option>Yes</option><option>No</option></select></div>
 <div id="trnwrap"><label>VAT TRN (15 digits) <span class="req">*</span></label><input name="vat_trn" id="trn" maxlength="15" inputmode="numeric"><div class="note" id="derived"></div></div>
-<div><label>Corporate Tax Registered? <span class="req">*</span></label><select name="ct_registered" id="ctreg" required><option value="">Select</option><option>Yes</option><option>No</option></select></div>
-<div id="cttinwrap"><label>Corporate Tax TIN (10 digits) <span class="req">*</span></label><input name="ct_tin" id="cttin" maxlength="10" inputmode="numeric"><div class="note">Mandatory if Corporate Tax registered. If not VAT registered, upload Corporate Tax Certificate below.</div></div>
+<div id="ctregwrap" style="display:none"><label>Corporate Tax Registered? <span class="req">*</span></label><select name="ct_registered" id="ctreg"><option value="">Select</option><option>Yes</option><option>No</option></select></div>
+<div id="cttinwrap" style="display:none"><label>Corporate Tax TIN (10 digits) <span class="req">*</span></label><input name="ct_tin" id="cttin" maxlength="10" inputmode="numeric"><div class="note">Mandatory if Corporate Tax registered. If not VAT registered, upload Corporate Tax Certificate below.</div></div>
 <div><label>E-Invoicing Service Provider / ASP (if appointed)</label><input name="asp_provider" type="text"  ></div>
 </div>
 <h2>Address</h2><div class="grid">
@@ -35,7 +35,7 @@
 <h2>Documents</h2><div class="grid">
 <div><label>Trade Licence Copy <span class="req">*</span></label><input name="licence_file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp"><div class="note">PDF / JPG / PNG, max 10 MB</div></div>
 <div id="vatfilewrap"><label>VAT Certificate Copy <span class="req">*</span></label><input name="vat_file" id="vatfile" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp"><div class="note">Mandatory if VAT registered. PDF / JPG / PNG, max 10 MB</div></div>
-<div id="ctfilewrap"><label>Corporate Tax Certificate Copy <span class="req">*</span></label><input name="ct_file" id="ctfile" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp"><div class="note">Mandatory if Corporate Tax registered (especially if not VAT registered). PDF / JPG / PNG, max 10 MB</div></div>
+<div id="ctfilewrap" style="display:none"><label>Corporate Tax Certificate Copy <span class="req">*</span></label><input name="ct_file" id="ctfile" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp"><div class="note">Mandatory if Corporate Tax registered (especially if not VAT registered). PDF / JPG / PNG, max 10 MB</div></div>
 </div>
 <div class="decl"><input type="checkbox" id="decl" required><label for="decl" style="font-weight:400">I confirm the information and documents provided are correct and complete.</label></div>
 <div class="err" id="err"></div>
@@ -43,14 +43,14 @@
 </form></div></div>
 <script>
 const $=id=>document.getElementById(id);
-function vatToggle(){const yes=$('vatreg').value==='Yes';$('trn').required=yes;$('vatfile').required=yes;$('trnwrap').style.opacity=yes?1:.45;$('vatfilewrap').style.opacity=yes?1:.45;}
-$('vatreg').addEventListener('change',vatToggle);vatToggle();
-function ctToggle(){const yes=$('ctreg').value==='Yes';$('cttin').required=yes;$('ctfile').required=yes;$('cttinwrap').style.opacity=yes?1:.45;$('ctfilewrap').style.opacity=yes?1:.45;}
-$('ctreg').addEventListener('change',ctToggle);ctToggle();
+function ctToggle(){const show=$('vatreg').value==='No';const yes=show&&$('ctreg').value==='Yes';$('ctregwrap').style.display=show?'':'none';$('cttinwrap').style.display=show?'':'none';$('ctfilewrap').style.display=show?'':'none';$('ctreg').required=show;$('cttin').required=yes;$('ctfile').required=yes;$('cttinwrap').style.opacity=yes?1:.45;$('ctfilewrap').style.opacity=yes?1:.45;if(!show){$('ctreg').value='';$('cttin').value='';$('ctfile').value='';}}
+function vatToggle(){const yes=$('vatreg').value==='Yes';$('trn').required=yes;$('vatfile').required=yes;$('trnwrap').style.opacity=yes?1:.45;$('vatfilewrap').style.opacity=yes?1:.45;ctToggle();}
+$('vatreg').addEventListener('change',vatToggle);
+$('ctreg').addEventListener('change',ctToggle);vatToggle();
 $('cttin').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'');});
 $('trn').addEventListener('input',e=>{const v=e.target.value.replace(/\D/g,'');e.target.value=v;$('derived').textContent=v.length===15?('TIN: '+v.slice(0,10)+'  |  Peppol ID: 0235:'+v.slice(0,10)):'';});
 $('f').addEventListener('submit',async e=>{e.preventDefault();const err=$('err');err.style.display='none';const fd=new FormData(e.target);
-if($('ctreg').value==='Yes'&&!/^\d{10}$/.test($('cttin').value)){err.textContent='Corporate Tax TIN must be exactly 10 digits.';err.style.display='block';return;}
+if($('vatreg').value==='No'&&$('ctreg').value==='Yes'&&!/^\d{10}$/.test($('cttin').value)){err.textContent='Corporate Tax TIN must be exactly 10 digits.';err.style.display='block';return;}
 if($('vatreg').value==='Yes'&&!/^\d{15}$/.test($('trn').value)){err.textContent='VAT TRN must be exactly 15 digits.';err.style.display='block';return;}
 $('btn').disabled=true;$('btn').textContent='Submitting...';
 try{const r=await fetch('https://vibrant-einvoicing-form.waseemraza2367.workers.dev/api/submit',{method:'POST',body:fd});const d=await r.json();
